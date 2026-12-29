@@ -227,4 +227,8 @@ dialog p{margin-top:10px}
   .update{font-size:.75rem}.hero-text{padding-left:15px}.hero h1{font-size:1.38rem}
   .numbers{grid-template-columns:1fr}.numbers button{flex-direction:row;gap:6px;padding:6px}
 }
+.shop .evroopt{background:#146b44}
+#loading{display:block;width:100%;height:4px;position:sticky;top:0;z-index:3;accent-color:#245df6}
+#loading[hidden]{display:none}
+#grid[aria-busy=true]{opacity:.55;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

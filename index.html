@@ -7,10 +7,10 @@
   <title>Ценопад — сравнение цен и скидок в Минске</title>
   <meta name="description" content="Цены в магазинах Минска. Сравните предложения, проверьте историю цен и сохраните любимые товары.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <meta name="referrer" content="no-referrer">
-  <script defer src="data.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="preload" href="feed/catalog.json" as="fetch" crossorigin>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -38,7 +38,7 @@
           <span class="update"><span data-icon="clock"></span><span id="updated"></span></span>
         </div>
       </div>
-      <img class="basket" src="basket.png" alt="" fetchpriority="high">
+      <img class="basket" src="basket.webp" alt="" fetchpriority="high">
     </section>
     <p id="warning" hidden></p>
     <div class="heading" hidden id="context"><h1></h1><button class="link" data-reset>Сбросить</button></div>
@@ -53,6 +53,7 @@
             <option value="gippo">Гиппо</option>
             <option value="sosedi">Соседи</option>
             <option value="korona">Корона</option>
+            <option value="evroopt">Евроопт</option>
             <option value="zerna">Zerna.by</option>
             <option value="element">5 элемент</option>
           </select><span data-icon="down"></span>
@@ -63,7 +64,8 @@
       </div>
     </div>
     <div aria-live="polite" class="sr-only" id="results"></div>
-    <div class="grid" id="grid"></div>
+    <progress id="loading" aria-label="Загрузка товаров"></progress>
+    <div class="grid" id="grid" aria-busy="true"></div>
     <div class="empty" hidden id="empty"></div>
     <button class="more" id="more" hidden>Показать ещё</button>
   </main>
