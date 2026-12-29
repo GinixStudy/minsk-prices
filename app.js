@@ -59,7 +59,9 @@ try {
   for (const id of JSON.parse(localStorage.getItem('cenopad-favs') || '[]')) saved.add(id);
 } catch {}
 const store = $('#store'), sort = $('#sort'), search = $('#query'), dialog = $('dialog');
-const nStores = new Set(rows.map(x=>x.store)).size;
+const activeStores = new Set(rows.map(x=>x.store));
+const nStores = activeStores.size;
+for (const opt of [...store.options]) if (opt.value && !activeStores.has(opt.value)) opt.remove();
 const word = {one:'предложение', few:'предложения', many:'предложений'}[new Intl.PluralRules('ru').select(rows.length)];
 $('#stats').innerHTML = `<span>Сравниваем </span><b>${formatNum(rows.length)}</b> ${word} в ${nStores} ${nStores===1?'магазине':'магазинах'} Минска`;
 $('#updated').textContent = 'Обновлено ' + stamp;
@@ -275,7 +277,14 @@ function toggleSave(id) {
     if (btn) btn.outerHTML=favButton(byId.get(id));
   }
 }
-store.onchange=sort.onchange=()=>render();
+sort.onchange=()=>render();
+store.onchange=()=>{
+  const selected=rows.filter(x=>x.store===store.value);
+  if (store.value && ((mode==='compare' && !selected.some(x=>quotes.has(x.id)))
+    || (mode==='promo' && !selected.some(x=>x.old))
+    || (mode==='drops' && !selected.some(isDrop)))) setMode('all');
+  render();
+};
 $('#more').onclick=()=>{ limit+=20; render(true); };
 $('#favorites').onclick=()=>{
   if (savedOnly) return reset();
@@ -313,5 +322,6 @@ document.addEventListener('click',e=>{
   if (a.mode) { setMode(a.mode); render(); }
   if ('reset' in a) reset(mode==='drops'&&!compared?'promo':defaultMode);
 });
-setMode(defaultMode);
+setMode(location.hash==='#compare' ? 'compare' : defaultMode);
 render();
+window.addEventListener('hashchange',()=>reset(location.hash==='#compare' ? 'compare' : defaultMode));
