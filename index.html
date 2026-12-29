@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Ценопад — сравнение цен и скидок в Минске</title>
+  <meta name="description" content="Цены в магазинах Минска. Сравните предложения, проверьте историю цен и сохраните любимые товары.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <meta name="referrer" content="no-referrer">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="./index.html"><img src="mark.svg" alt="" width="42" height="42">Ценопад</a>
+      <div class="search">
+        <span data-icon="search"></span>
+        <input type="search" id="query" placeholder="Поиск товаров и брендов" aria-label="Поиск товаров и брендов" autocomplete="off">
+        <kbd>/</kbd>
+      </div>
+      <span class="city"><span data-icon="pin"></span>Минск</span>
+      <button class="favorites" id="favorites" aria-label="Избранное" aria-pressed="false">
+        <span data-icon="heart"></span><span>Избранное</span><b hidden></b>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Для сравнения цен включите JavaScript в браузере.</noscript>
+    <section class="hero" id="hero">
+      <div class="hero-text">
+        <h1>Где сегодня <em>дешевле?</em></h1>
+        <p id="stats"></p>
+        <div class="actions">
+          <button class="primary" id="summary"><span data-icon="bars"></span>Сводка дня</button>
+          <span class="update"><span data-icon="clock"></span><span id="updated"></span></span>
+        </div>
+      </div>
+      <img class="basket" src="basket.png" alt="" fetchpriority="high">
+    </section>
+    <p id="warning" hidden></p>
+    <div class="heading" hidden id="context"><h1></h1><button class="link" data-reset>Сбросить</button></div>
+    <nav class="categories" id="cats" aria-label="Категории товаров"></nav>
+    <div class="toolbar">
+      <nav class="tabs" id="tabs" aria-label="Подборки"></nav>
+      <div class="filters">
+        <label><span data-icon="store"></span>
+          <select id="store" aria-label="Магазин">
+            <option value="">Все магазины</option>
+            <option value="green">GREEN</option>
+            <option value="gippo">Гиппо</option>
+            <option value="element">5 элемент</option>
+          </select><span data-icon="down"></span>
+        </label>
+        <label><span data-icon="sort"></span>
+          <select id="sort" aria-label="Сортировка"></select><span data-icon="down"></span>
+        </label>
+      </div>
+    </div>
+    <div aria-live="polite" class="sr-only" id="results"></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" hidden id="empty"></div>
+    <button class="more" id="more" hidden>Показать ещё</button>
+  </main>
+  <footer class="wrap">
+    <div>Ценопад · Минск · BYN</div>
+    <button id="about" class="link"><span data-icon="info"></span>Как мы сравниваем цены</button>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <button class="close" aria-label="Закрыть" data-icon="close"></button>
+    <div id="panel"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
