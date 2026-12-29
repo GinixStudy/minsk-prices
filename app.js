@@ -26,7 +26,7 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 const esc = str => String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const shops = {green:'GREEN', gippo:'Гиппо', element:'5 элемент'};
+const shops = {green:'GREEN', gippo:'Гиппо', sosedi:'Соседи', korona:'Корона', zerna:'Zerna.by', element:'5 элемент'};
 const categories = {all:'Все категории', food:'Продукты', coffee:'Кофе и чай', tech:'Техника', home:'Для дома', kids:'Детям', pets:'Питомцам'};
 const formatNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 const money = p => formatNum(Math.floor(p / 100)) + ',' + String(p % 100).padStart(2,'0');
@@ -42,19 +42,16 @@ const isDrop = x => !!x.dropRate;
 const compared = rows.filter(x=>x.yesterday).length;
 const drops = rows.filter(isDrop);
 const promo = rows.filter(x=>x.old);
-const pair = new Map();
-for (const [a,b] of data.matches) {
-  if (byId.has(a) && byId.has(b)) {
-    pair.set(a, byId.get(b));
-    pair.set(b, byId.get(a));
-  }
-}
-const cheapest = x => {
-  const other = pair.get(x.id);
-  return other && (x.price < other.price || (x.price === other.price && x.id < other.id));
+const quotes = new Map();
+const groups = data.matches.map(ids=>ids.map(id=>byId.get(id)).filter(Boolean)
+  .sort((a,b)=>a.price-b.price || a.id.localeCompare(b.id))).filter(group=>group.length>1);
+for (const group of groups) for (const item of group) quotes.set(item.id,group);
+const cheapest = x => quotes.get(x.id)?.[0]===x;
+const gap = x => {
+  const group = quotes.get(x.id);
+  return group ? group.at(-1).price-group[0].price : 0;
 };
-const gap = x => pair.has(x.id) ? Math.abs(pair.get(x.id).price-x.price) : 0;
-const menu = {promo:'Акции', drops:'Подешевело', compare:'Сравнить цены', all:'Все товары'};
+const menu = {promo:'Акции', compare:'Сравнить цены', drops:'Подешевело', all:'Все товары'};
 const defaultMode = drops.length ? 'drops' : 'promo';
 let mode = defaultMode, category = 'all', savedOnly = false, limit = 20;
 const saved = new Set();
@@ -76,7 +73,7 @@ function title(x) {
   return x.name + (size && x.store==='green' && !clean(x.name).includes(clean(size)) ? ', '+size : '');
 }
 function logo(store) {
-  return `<span class="shop"><b class="${store}" aria-hidden="true">${{green:'G',gippo:'Г',element:'5'}[store]}</b>${shops[store]}</span>`;
+  return `<span class="shop"><b class="${store}" aria-hidden="true">${{green:'G',gippo:'Г',sosedi:'С',korona:'К',zerna:'Z',element:'5'}[store]}</b>${shops[store]}</span>`;
 }
 function picture(x, lazy=true) {
   return `<img src="${esc(x.image)}" alt="${esc(title(x))}" referrerpolicy="no-referrer" ${lazy?'loading="lazy"':''} decoding="async" data-photo="${x.id}">`;
@@ -127,19 +124,19 @@ function sorted(list) {
 }
 
 function card(x) {
-  const other = pair.get(x.id);
+  const group = quotes.get(x.id);
   const comparing = mode==='compare';
-  const badge = comparing ? `<span class="badge blue">2 магазина</span>` : base(x) ?
+  const badge = comparing ? `<span class="badge blue">${group.length} ${group.length<5?'магазина':'магазинов'}</span>` : base(x) ?
     `<span class="badge" title="${mode==='drops'?'Изменение за сутки':'Скидка от цены магазина'}">−${Math.round(percent(x)) || '<1'}%</span>` : '';
   const hint = comparing ? (gap(x) ? 'Разница '+money(gap(x))+' BYN' : 'Цены равны') :
-    mode==='drops' ? 'За сутки' : x.catalog && x.old ? 'По каталогу' : other ? 'Сравнить' : '';
+    mode==='drops' ? 'За сутки' : x.validUntil ? 'До '+shortDate(x.validUntil) : x.catalog && x.old ? 'По каталогу' : group ? 'Сравнить' : '';
   return `<article class="card">
     <div class="visual">${picture(x)}${badge}</div>
     ${favButton(x)}
     <div class="price">${money(x.price)} <small>BYN</small>${!comparing && base(x)?`<s>${money(base(x))}</s>`:''}</div>
     <h3><button data-show="${x.id}" title="${esc(title(x))}">${esc(title(x))}</button></h3>
     <div class="card-foot">${logo(x.store)}${hint ? `<span>${hint}</span>`:''}</div>
-    ${comparing ? `<div class="second">${logo(other.store)}<b>${money(other.price)} BYN</b></div>` : ''}
+    ${comparing ? group.filter(y=>y!==x).map(y=>`<div class="second">${logo(y.store)}<b>${money(y.price)} BYN</b></div>`).join('') : ''}
   </article>`;
 }
 function render(append=false) {
@@ -157,14 +154,16 @@ function render(append=false) {
     $('#cats').innerHTML = Object.entries(categories).map(([k,v])=>`<button data-cat="${k}">${icon(k)}${v}</button>`).join('');
   }
   for (const btn of $('#cats').children) btn.setAttribute('aria-pressed',String(category===btn.dataset.cat));
-  const available = rows.filter(x=>(!savedOnly || saved.has(x.id)) && (!store.value || x.store===store.value)
-    && (category==='all' || x.category===category) && words.every(w=>x.text.includes(w) || (mode==='compare' && pair.get(x.id)?.text.includes(w))));
+  const allowed = x => (!savedOnly || saved.has(x.id)) && (!store.value || x.store===store.value)
+    && (category==='all' || x.category===category);
+  const available = rows.filter(x=>allowed(x) && words.every(w=>x.text.includes(w)));
   const sets = {
     all:available, drops:available.filter(isDrop), promo:available.filter(x=>x.old),
-    compare:available.filter(x=>pair.has(x.id) && (store.value || (savedOnly && !saved.has(pair.get(x.id).id)) || cheapest(x)))
+    compare:groups.filter(group=>words.every(w=>group.some(x=>x.text.includes(w))))
+      .map(group=>group.find(allowed)).filter(Boolean)
   };
   $('#tabs').innerHTML = Object.entries(menu).map(([key,name])=>
-    `<button data-mode="${key}" aria-pressed="${key===mode}">${name}${key===mode?`<b>${formatNum(sets[key].length)}</b>`:''}</button>`).join('');
+    `<button data-mode="${key}" aria-pressed="${key===mode}">${name}${key===mode || key==='compare'?`<b>${formatNum(sets[key].length)}</b>`:''}</button>`).join('');
   const list = sorted(sets[mode]);
   $('#grid').innerHTML = list.slice(0,limit).map(card).join('');
   $('#results').textContent = 'Найдено предложений — '+list.length;
@@ -207,8 +206,7 @@ function openPanel(body, type) {
   $('.close').focus({preventScroll:true});
 }
 function detail(x) {
-  const other=pair.get(x.id);
-  const group=other ? [x,other].sort((a,b)=>a.price-b.price) : [x];
+  const group=quotes.get(x.id);
   const notes = [
     x.low && 'Новый минимум за 30 дней',
     x.streak && 'Цена снижается два дня подряд',
@@ -226,9 +224,10 @@ function detail(x) {
   </div>
   <div class="detail-actions"><a class="primary" href="${esc(x.catalog && x.old ? x.catalog : x.url)}" target="_blank" rel="noopener noreferrer">${x.catalog && x.old?'Источник в каталоге':'Источник цены'}</a>${favButton(x)}</div>
   ${x.catalog && x.old ? `<p class="notice">Цена указана по каталогу Clever.by. В <a href="${esc(x.url)}" target="_blank" rel="noreferrer">карточке товара</a> может быть указана обычная цена. Проверьте сумму перед заказом.</p>`:''}
-  ${other ? `<section class="comparison"><h3>Сравнение цен</h3>
+  ${x.validUntil ? `<p class="notice">По каталогу «Корона» до ${shortDate(x.validUntil)} включительно. Найдите товар по названию в разделе акций.</p>`:''}
+  ${group ? `<section class="comparison"><h3>Сравнение цен · ${group.length} ${group.length<5?'магазина':'магазинов'}</h3>
     ${group.map(y=>`<button class="quote" data-show="${y.id}" aria-pressed="${y.id===x.id}">${logo(y.store)}<strong>${money(y.price)} BYN</strong></button>`).join('')}
-    <p>${gap(x)?`В ${shops[group[0].store]} дешевле на ${money(gap(x))} BYN.`:'Цены в двух магазинах совпадают.'} Нажмите на магазин, чтобы посмотреть его предложение.</p></section>`:''}
+    <p>${gap(x)?`Разница между самой высокой и низкой ценой — ${money(gap(x))} BYN.`:'Цены совпадают.'} Нажмите на магазин, чтобы посмотреть его предложение.</p></section>`:''}
   <h3>История цены · ${shops[x.store]}</h3>
   ${chart(x)}
   ${notes.length ? `<div class="notes">${notes.map(t=>`<div>${t}</div>`).join('')}</div>`:''}
@@ -244,6 +243,7 @@ function digest() {
     <div class="numbers">
     ${[['all',rows.length,'Предложений'],['promo',promo.length,'Акций'],['drops',compared?drops.length:'—','Подешевело']].map(([m,n,t])=>
         `<button data-collection="${m}"><strong>${formatNum(n)}</strong>${t}</button>`).join('')}</div>
+    <button class="compare-link" data-collection="compare">Сравнить цены · ${formatNum(groups.length)} товаров, из них в трёх и более магазинах — ${groups.filter(g=>g.length>=3).length} →</button>
     <p>${compared ? `Сравнили с предыдущим днём ${formatNum(compared)} предложений. Новых минимумов за 30 дней — ${trend('low')}. Снижение два дня подряд — ${trend('streak')}.` :
      'Для сравнения с предыдущим днём пока не хватает данных. Скидки ниже рассчитаны от цен, указанных магазинами.'}</p>
     <h3>${drops.length?'Самое большое снижение за сутки':'Самые большие скидки магазинов'}</h3>
@@ -255,8 +255,8 @@ function about() {
   openPanel(`<h2 id="dialog-title">Как мы сравниваем цены</h2>
     <h3>Акции магазинов</h3><p>Сравниваем текущую цену и зачёркнутую цену на сайте продавца. Зачёркнутая цена может отличаться от вчерашней. На Clever.by акция иногда видна только в каталоге.</p>
     <h3>Что подешевело</h3><p>Сравниваем один и тот же товар в одном магазине за два соседних дня по времени Минска. Если замера не было, день пропускаем. Для нового минимума нужны 30 предыдущих дней без пропусков.</p>
-    <h3>Цены в разных магазинах</h3><p>Сравниваем товары одной категории с совпадающими кодами. Перед покупкой проверьте размер упаковки. Разница не учитывает стоимость доставки, персональные бонусы и купоны.</p>
-    <h3>Источники</h3><p>Ценопад — независимый некоммерческий проект наблюдения за ценами. В выборке представлены отдельные разделы каталогов <a href="https://green-dostavka.by/" target="_blank" rel="noreferrer">GREEN</a>, <a href="https://clever.by/minsk/gippo-delivery/" target="_blank" rel="noreferrer">Гиппо на Clever.by</a> и <a href="https://5element.by/" target="_blank" rel="noreferrer">5 элемент</a>. Итоговая цена и наличие могут зависеть от адреса и времени заказа.</p>
+    <h3>Цены в разных магазинах</h3><p>Показываем один и тот же товар по одному разу в каждой сети. Сверяем штрихкоды и указанные на упаковке объёмы. В отдельных каталогах код берём из имени файла фотографии. Перед покупкой проверьте вариант и размер упаковки. Разница не учитывает стоимость доставки, персональные бонусы и купоны.</p>
+    <h3>Источники</h3><p>Ценопад — независимый некоммерческий проект наблюдения за ценами. В выборке представлены отдельные разделы каталогов <a href="https://green-dostavka.by/" target="_blank" rel="noreferrer">GREEN</a>, <a href="https://clever.by/minsk/gippo-delivery/" target="_blank" rel="noreferrer">Гиппо на Clever.by</a>, <a href="https://sosedi-dostavka.by/" target="_blank" rel="noreferrer">Соседи</a>, <a href="https://korona.by/hypermarkets/promotions" target="_blank" rel="noreferrer">Корона (акции)</a>, <a href="https://zerna.by/" target="_blank" rel="noreferrer">Zerna.by</a> и <a href="https://5element.by/" target="_blank" rel="noreferrer">5 элемент</a>. Итоговая цена и наличие могут зависеть от адреса и времени заказа.</p>
     <p>Обновлено ${stamp} по времени Минска. Избранное хранится только в этом браузере.</p>`,'about');
 }
 let toastTimer;
@@ -283,8 +283,10 @@ $('#favorites').onclick=()=>{
   setMode('all'); render();
 };
 search.oninput=()=>{
-  if (search.value.trim()) setMode('all');
-  else if (!savedOnly) setMode(defaultMode);
+  if (mode!=='compare') {
+    if (search.value.trim()) setMode('all');
+    else if (!savedOnly) setMode(defaultMode);
+  }
   render();
 };
 document.addEventListener('keydown',e=>{
