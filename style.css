@@ -117,6 +117,18 @@ h3{font-size:1.06rem;letter-spacing:-.025em}
 footer{border-top:1px solid var(--edge);justify-content:space-between;gap:14px;margin-top:48px;padding:20px 0 35px;font-size:.9rem;color:var(--muted)}
 .link{font-size:.9rem;color:var(--muted)}
 .link svg{width:18px;height:18px}
+#analytics-choice{position:fixed;z-index:6;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,940px);max-height:70dvh;overflow:auto;display:flex;align-items:center;gap:20px;padding:18px 22px;background:#fff;border:1px solid #d7e2f5;border-radius:19px;box-shadow:0 6px 36px #11275d33;color:var(--muted);font-size:.88rem}
+#analytics-heading{margin:0 0 4px;font-size:1.04rem;color:var(--ink)}
+#analytics-choice summary{cursor:pointer;color:var(--blue);font-weight:700;margin-top:6px}
+#analytics-choice details p{margin:8px 0}
+.analytics-actions{display:flex;gap:10px}
+.analytics-actions button{min-width:122px;min-height:44px;color:var(--blue);border:1px solid #bdd1ff;background:#eff4ff;border-radius:12px;padding:6px 12px}
+.analytics-actions button:hover,.analytics-actions button:focus-visible{background:#dce9ff}
+@media(max-width:790px){
+  #analytics-choice{display:block;padding:15px 16px}
+  .analytics-actions{margin-top:12px;gap:8px}
+  .analytics-actions button{min-width:0;flex:1}
+}
 
 body:has(dialog[open]){overflow:hidden}
 dialog{width:min(94%,610px);max-height:90dvh;padding:34px;border:none;border-radius:24px;box-shadow:0 30px 110px #18264630;color:var(--ink);overscroll-behavior:contain}

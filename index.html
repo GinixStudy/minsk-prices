@@ -7,12 +7,13 @@
   <title>Ценопад — сравнение цен и скидок в Минске</title>
   <meta name="description" content="Цены в магазинах Минска. Сравните предложения, проверьте историю цен и сохраните любимые товары.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <meta name="referrer" content="no-referrer">
+  <meta name="ga-measurement-id" content="G-3ELGTD5JM4">
   <link rel="preload" href="feed/catalog.json" as="fetch" crossorigin>
   <script defer src="shopping.js?v=3"></script>
   <script defer src="tools.js?v=3"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -82,7 +83,24 @@
   <footer class="wrap">
     <div>Ценопад · Минск · BYN</div>
     <button id="about" class="link"><span data-icon="info"></span>Как мы сравниваем цены</button>
+    <button id="analytics-settings" class="link" aria-controls="analytics-choice" hidden>Настройки аналитики</button>
   </footer>
+  <aside id="analytics-choice" aria-labelledby="analytics-heading" hidden>
+    <div>
+      <h2 id="analytics-heading">Статистика посещений</h2>
+      <p>Разрешить Google Analytics использовать файлы cookie, чтобы узнать, откуда приходят посетители и какие разделы и магазины они выбирают?</p>
+      <details>
+        <summary>Какие данные получит Google</summary>
+        <p>Google получает идентификатор браузера, данные об устройстве, источнике перехода и просмотрах. При подключении Google получает IP-адрес и может определить примерное местоположение. Данные могут обрабатываться за пределами Беларуси, в том числе в США.</p>
+        <p>Мы не передаём текст поиска, штрихкоды, списки покупок и чеки. Рекламные функции выключены. Файлы cookie аналитики действуют до 30 дней. Вы можете отозвать согласие в разделе «Настройки аналитики» внизу страницы. Сайт работает и без аналитики.</p>
+        <a href="https://policies.google.com/technologies/partner-sites?hl=ru" target="_blank" rel="noopener noreferrer">Как Google использует данные</a>
+      </details>
+    </div>
+    <div class="analytics-actions">
+      <button id="analytics-no">Отклонить</button>
+      <button id="analytics-yes">Разрешить</button>
+    </div>
+  </aside>
   <dialog aria-labelledby="dialog-title">
     <button class="close" aria-label="Закрыть" data-icon="close"></button>
     <div id="panel"></div>
