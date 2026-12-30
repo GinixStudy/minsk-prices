@@ -58,7 +58,16 @@ async function read(type,i) {
   if(!item || (type==='cards' && item.i!==i)) throw Error('Catalog changed');
   return item;
 }
-const getCard=i=>preview.get(i)||read('cards',i);
+// Keep displayed cards across searches even after their larger source blocks are evicted.
+const recent=new Map();
+async function getCard(i){
+  if(preview.has(i))return preview.get(i);
+  if(recent.has(i))return recent.get(i);
+  const card=await read('cards',i);
+  if(recent.size>=400)recent.delete(recent.keys().next().value);
+  recent.set(i,card);
+  return card;
+}
 const groupFor=x=>x.quotes?.map(([i,store,price])=>({i,store,price}));
 const day = data.updated.slice(0,10);
 const dateText = new Date(data.updated).toLocaleDateString('ru-RU', {timeZone:'Europe/Minsk',day:'numeric', month:'long'});
@@ -82,9 +91,10 @@ for (const opt of [...store.options]) if (opt.value && !activeStores.has(opt.val
 const word = {one:'предложение', few:'предложения', many:'предложений'}[new Intl.PluralRules('ru').select(totals.all)];
 $('#stats').innerHTML = `<span>Сравниваем </span><b>${formatNum(totals.all)}</b> ${word} в ${nStores} ${nStores===1?'магазине':'магазинах'} Минска`;
 $('#updated').textContent = 'Обновлено ' + stamp;
-if (data.partial || Date.now() - Date.parse(data.updated) > 36 * 3600000) {
+const previousDay=day<new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+if (data.partial || previousDay) {
   $('#warning').hidden = false;
-  $('#warning').textContent = data.partial ? 'Часть каталогов недоступна. Показаны только проверенные предложения.' : 'Архивные цены за ' + stamp + '. Проверьте актуальную цену в магазине.';
+  $('#warning').textContent = previousDay ? 'Архивные цены за ' + stamp + '. Проверьте актуальную цену в магазине.' : 'Часть каталогов недоступна. Показаны только проверенные предложения.';
 }
 function title(x) {
   const size = x.size.replace(/(\d)([а-я])/gi, '$1 $2');
@@ -135,17 +145,18 @@ function card(x) {
   return `<article class="card">
     <div class="visual">${picture(x)}${badge}</div>
     ${favButton(x)}
+    <button class="add-list" aria-label="В список покупок" data-buy="${x.i}">+</button>
     <div class="price">${money(x.price)} <small>BYN${x.perKg?' / кг':''}</small>${!comparing && base(x)?`<s>${money(base(x))}</s>`:''}</div>
     <h3><button data-show="${x.i}" title="${esc(title(x))}">${esc(title(x))}</button></h3>
     <div class="card-foot">${logo(x.store)}${hint ? `<span>${hint}</span>`:''}</div>
     ${comparing ? group.filter(y=>y.i!==x.i).map(y=>`<div class="second">${logo(y.store)}<b>${money(y.price)} BYN</b></div>`).join('') : ''}
   </article>`;
 }
-let worker, revision=0, pending, debounce;
+let worker, revision=0, pending, debounce, shown=[];
 function searchIndex(n) {
   return new Promise((resolve,reject)=>{
     if(!worker) {
-      worker=new Worker('worker.js?v=2');
+      worker=new Worker('worker.js?v=3');
       worker.onmessage=({data:reply})=>{
         if(pending?.n!==reply.n) return;
         if(reply.error)pending.reject(Error(reply.error));
@@ -185,16 +196,18 @@ async function render(append=false) {
   for (const btn of $('#cats').children) btn.setAttribute('aria-pressed',String(category===btn.dataset.cat));
   const initial=!showContext && !store.value && category==='all' &&
     sort.selectedIndex===0 && limit===20 && data.front[mode];
-  let ids, counts, list;
+  let ids, counts, list, offset=0;
   busy(true);
   try {
     const result=initial?{ids:initial,counts:totals}:await searchIndex(n);
     if(n!==revision || !result)return;
     ({ids,counts}=result);
-    list=initial?ids.map(i=>preview.get(i)):await Promise.all(ids.map(getCard));
+    if(append && ids.length>shown.length && shown.every((id,j)=>id===ids[j]))offset=shown.length;
+    list=initial?ids.map(i=>preview.get(i)):await Promise.all(ids.slice(offset).map(getCard));
     if(n!==revision) return;
   } catch {
     if(n!==revision)return;
+    shown=[];
     $('#grid').replaceChildren();
     $('#empty').hidden=false;
     $('#empty').innerHTML='<p>Не удалось загрузить товары. Обновите страницу и попробуйте снова.</p><button class="primary" data-reload>Обновить</button>';
@@ -207,7 +220,10 @@ async function render(append=false) {
   $('#tabs').innerHTML = Object.entries(menu).map(([key,name])=>
     `<button data-mode="${key}" aria-pressed="${key===mode}">${name}${key===mode || key==='compare'?`<b>${formatNum(counts[key])}</b>`:''}</button>`).join('');
   $('#grid').dataset.revision=n;
-  $('#grid').innerHTML = list.map(card).join('');
+  if(search.value.trim())extras.interest('search',!!total);
+  shown=ids;
+  if(offset)$('#grid').insertAdjacentHTML('beforeend',list.map(card).join(''));
+  else $('#grid').innerHTML = list.map(card).join('');
   $('#results').textContent = 'Найдено предложений — '+total;
   $('#more').hidden = total<=limit;
   $('#more').textContent = 'Показать ещё · '+Math.max(0,total-limit);
@@ -265,7 +281,7 @@ async function detail(i) {
     const history=prior.map((p,j)=>[new Date(Date.parse(day)-(prior.length-j)*86400000).toISOString().slice(0,10),p])
       .filter(([,price])=>price!==null);
     history.push([day,x.price]);
-    $('#history').innerHTML=chart({...x,history});
+    $('#history').innerHTML=chart({...x,history})+extras.trends(history);
   } catch {
     if(current!==detailRequest)return;
     const panel=$('#history')||$('#panel');
@@ -296,7 +312,8 @@ function showDetail(x) {
     ${group.map(y=>`<button class="quote" data-show="${y.i}" aria-pressed="${y.i===x.i}">${logo(y.store)}<strong>${money(y.price)} BYN</strong></button>`).join('')}
     ${x.reviewed?'<p>Для части предложений по каталогу вручную сверили марку, вариант и упаковку без штрихкода.</p>':''}
     <p>${gap(x)?`Разница между самой высокой и низкой ценой — ${money(gap(x))} BYN.`:'Цены совпадают.'} Нажмите на магазин, чтобы посмотреть его предложение.</p></section>`:''}
-  <h3>История цены · ${shops[x.store]}</h3>
+  ${extras.details(x)}
+  <h3>История цены · ${shops[x.store]} · до 30 дней</h3>
   <div id="history"><progress aria-label="Загрузка истории"></progress></div>
   ${notes.length ? `<div class="notes">${notes.map(t=>`<div>${t}</div>`).join('')}</div>`:''}
   <p class="muted">${stamp} · ${x.store==='gippo'?'Гиппо через Clever.by':shops[x.store]}. Цена без доставки. ${x.old?'Зачёркнутая цена указана магазином.':''}</p>`,'details');
@@ -330,7 +347,7 @@ function about() {
 }
 let toastTimer;
 function toggleSave(id) {
-  if (saved.has(id)) saved.delete(id); else saved.add(id);
+  if (saved.has(id)) saved.delete(id); else {saved.add(id);extras.interest('favorite')}
   let message = saved.has(id)?'Добавлено в избранное':'Удалено из избранного';
   try { localStorage.setItem('cenopad-favs',JSON.stringify([...saved])); }
   catch { message+=' · до закрытия страницы'; }
@@ -364,7 +381,7 @@ search.oninput=()=>{
   ++revision;
   busy(true);
   clearTimeout(debounce);
-  debounce=setTimeout(()=>render(),120);
+  debounce=setTimeout(()=>render(),65);
 };
 document.addEventListener('keydown',e=>{
   if (e.key==='/' && !dialog.open && e.target!==search && !e.ctrlKey && !e.metaKey) {
@@ -391,9 +408,11 @@ document.addEventListener('click',e=>{
   if (a.mode) { setMode(a.mode); render(); }
   if ('reset' in a) reset(mode==='drops'&&!compared?'promo':defaultMode);
 });
+const extras=initTools({data,read,loadBlock,getCard,shops,esc,logo,money,title,openPanel,detail,dialog,shortDate,day,reset});
 function openSection(){
   const [view,shop]=location.hash.slice(1).split('/');
   if(dialog.open)dialog.close();
+  if(view==='p' && shop){reset('all');extras.shared(shop);return}
   if(view==='compare')reset('compare',activeStores.has(shop)?shop:'');
   else if(activeStores.has(view))reset('all',view);
   else reset();

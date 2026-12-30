@@ -44,6 +44,23 @@ async function hits(word){
   }
   return {matches,groups};
 }
+// Keep only the visible prefix when the whole result set is much larger.
+function ranked(list,values,limit){
+  const order=(a,b)=>values[b]-values[a]||a-b;
+  if(list.length<limit*5 || limit>400)return list.sort(order).slice(0,limit);
+  const top=[];
+  for(const id of list){
+    if(top.length===limit&&order(id,top[limit-1])>=0)continue;
+    let l=0,r=top.length;
+    while(l<r){
+      const mid=(l+r)>>>1;
+      if(order(id,top[mid])<0)r=mid;else l=mid+1;
+    }
+    top.splice(l,0,id);
+    if(top.length>limit)top.pop();
+  }
+  return top;
+}
 let ready, favorites;
 self.onmessage=async({data:q})=>{
   const n=active=q.n;
@@ -57,15 +74,21 @@ self.onmessage=async({data:q})=>{
     const ci=meta.categories.indexOf(q.category),si=meta.shops.indexOf(q.store);
     const marked=q.savedOnly?new Set(q.saved):null;
     const counts={promo:0,compare:0,drops:0,all:0}, list=[], best=new Uint32Array(meta.groups+1);
+    const [first,...extra]=filters;
+    // Intersect masks once. A hot query should not allocate functions per quote.
+    for(const f of extra){
+      for(let j=0;j<first.matches.length;j++)first.matches[j]&=f.matches[j];
+      for(let j=1;j<first.groups.length;j++)first.groups[j]&=f.groups[j];
+    }
     for(let i=0;i<info.length;i++){
       const flags=info[i],s=flags&15,g=flags>>>8;
       if((ci>=0&&ci!==((flags>>4)&15))||(si>=0&&s!==si)) continue;
       if(marked&&!marked.has(meta.shops[s]+'-'+sku[i]))continue;
-      if(g&&(!filters.length||filters.every(f=>f.groups[g]))){
+      if(g&&(!first||first.groups[g])){
         if(!best[g])counts.compare++;
         if(!best[g]||prices[i]<prices[best[g]-1])best[g]=i+1;
       }
-      if(filters.length&&!filters.every(f=>f.matches[i]))continue;
+      if(first&&!first.matches[i])continue;
       const promo=old[i]>prices[i],drop=before[i]>prices[i];
       counts.all++;
       if(promo)counts.promo++;
@@ -84,7 +107,6 @@ self.onmessage=async({data:q})=>{
     const priorities=new Map(meta.featured.map((i,k)=>[i,200000-k]));
     const values=new Float64Array(meta.totals.all);
     for(const i of list) values[i]=q.sort==='best'&&q.mode!=='drops'&&priorities.has(i)?priorities.get(i):score(i);
-    list.sort((a,b)=>values[b]-values[a]||a-b);
-    postMessage({n,ids:list.slice(0,q.limit),counts});
+    postMessage({n,ids:ranked(list,values,q.limit),counts});
   }catch(e){postMessage({n,error:String(e)})}
 };

@@ -7,10 +7,12 @@
   <title>Ценопад — сравнение цен и скидок в Минске</title>
   <meta name="description" content="Цены в магазинах Минска. Сравните предложения, проверьте историю цен и сохраните любимые товары.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <meta name="referrer" content="no-referrer">
   <link rel="preload" href="feed/catalog.json" as="fetch" crossorigin>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="shopping.js?v=3"></script>
+  <script defer src="tools.js?v=3"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <header>
@@ -21,7 +23,7 @@
         <input type="search" id="query" placeholder="Поиск товаров и брендов" aria-label="Поиск товаров и брендов" autocomplete="off">
         <kbd>/</kbd>
       </div>
-      <span class="city"><span data-icon="pin"></span>Минск</span>
+      <button class="city" id="city"><span data-icon="pin"></span>Минск</button>
       <button class="favorites" id="favorites" aria-label="Избранное" aria-pressed="false">
         <span data-icon="heart"></span><span>Избранное</span><b hidden></b>
       </button>
@@ -40,6 +42,14 @@
       </div>
       <img class="basket" src="basket.webp" alt="" fetchpriority="high">
     </section>
+    <nav class="utilities" aria-label="Покупки">
+      <button class="primary" id="basket">Список покупок <b id="basketCount">0</b></button>
+      <button data-tool="scan">Штрихкод</button>
+      <button data-tool="alerts">Цены и напоминания</button>
+      <button data-tool="board">Сравнение недели</button>
+      <button data-tool="receipts">Мои чеки</button>
+      <button data-tool="city">Карта цен</button>
+    </nav>
     <p id="warning" hidden></p>
     <div class="heading" hidden id="context"><h1></h1><button class="link" data-reset>Сбросить</button></div>
     <nav class="categories" id="cats" aria-label="Категории товаров"></nav>

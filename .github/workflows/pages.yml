@@ -1,0 +1,71 @@
+name: Public price catalog
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    # Refresh the rolling public window even when collection is delayed.
+    - cron: '7 21 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: release-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'GinixStudy/minsk-prices' && github.ref == 'refs/heads/main'
+    environment: price-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: front
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: GinixStudy/minsk-prices-core
+          ref: main
+          path: core
+          persist-credentials: false
+          ssh-key: ${{ secrets.PRICE_READ_KEY }}
+          ssh-strict: true
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            !/test_*.py
+            !/portal.py
+            !/weekly.py
+            !/analytics.py
+            /requirements.txt
+            /state/daily/
+            /state/history/
+            /state/weekly-board.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Validate and package the public window
+        run: |
+          python -m pip install --quiet --disable-pip-version-check -r core/requirements.txt
+          python -B core/publisher.py front site >"$RUNNER_TEMP/generation.log" 2>&1
+          test -s site/feed/catalog.json
+          python -c "import json; m=json.load(open('site/feed/catalog.json')); print(m['updated'], m['totals'], m['days'])"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+          retention-days: 1
+  deploy:
+    needs: build
+    if: github.repository == 'GinixStudy/minsk-prices' && github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

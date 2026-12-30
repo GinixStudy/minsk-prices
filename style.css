@@ -231,4 +231,33 @@ dialog p{margin-top:10px}
 #loading{display:block;width:100%;height:4px;position:sticky;top:0;z-index:3;accent-color:#245df6}
 #loading[hidden]{display:none}
 #grid[aria-busy=true]{opacity:.55;pointer-events:none}
+.card{content-visibility:auto;contain-intrinsic-size:auto 350px}
+.utilities,.tool-row,.formrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.utilities{margin-top:21px}
+.utilities button,.chip{font-size:.86rem;font-weight:750;background:#edf3ff;color:#244780;border-radius:13px;padding:10px 14px;min-height:40px}
+.utilities button:hover,.chip:hover{background:#dbe8ff}
+.utilities #basket,.add-list:hover{background:var(--blue);color:white}
+#basketCount{background:#ffffff30;border-radius:9px;padding:1px 7px;margin-left:5px}
+.add-list{position:absolute;top:57px;right:15px;z-index:2;color:var(--blue);background:#eff5ff;border:1px solid #d9e7ff;line-height:1;font-size:22px;border-radius:50%;width:33px;height:33px}
+.buy{overflow-wrap:anywhere;font-size:.94rem;line-height:1.6}
+.buy .tool-row,.buy p,.buy details,.buy h3,.buy form,.buy .chip,.buy .bill{margin:10px 0}
+.buy .bill{background:#f0f5ff;border-radius:16px;padding:16px}
+.buy .bill b{font-size:1.11rem;color:#174ac4}
+.buy details{background:#f8faff;border:1px solid #e1eaf7;border-radius:14px;padding:13px}
+.buy summary{cursor:pointer;font-weight:750}
+.buy .inline-link{font-size:inherit;color:#194dac;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.buy label{display:block;font-weight:650;font-size:.85rem;margin:8px 0;max-width:100%}
+.buy input:not([type=checkbox]),.buy select{display:block;background:white;border:1px solid #bdd1f2;padding:9px 11px;border-radius:10px;color:inherit;font:inherit;min-width:0;max-width:100%;margin:3px 0}
+.formrow label{flex:1;min-width:95px}
+.formrow input{width:100%}
+.checklines>div{display:grid;grid-template-columns:minmax(0,1fr) 64px 40px;gap:10px;align-items:center;border-bottom:1px solid #e3eaf7;padding:6px 0}
+.buy .meta{color:#485c7a;font-weight:700;font-size:.86rem}
+.buy .primary{margin:10px 0}
+@media(max-width:720px){
+  .utilities{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+  .utilities button{white-space:nowrap;flex-shrink:0}
+  .add-list{top:45px;right:8px;width:30px;height:30px}
+  .buy{font-size:.9rem}.buy input:not([type=checkbox]){font-size:16px}
+  .buy .chip{padding:8px 11px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

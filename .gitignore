@@ -1,0 +1,7 @@
+/feed/
+/data.js
+.env*
+*.pem
+*.key
+client_secret*.json
+credentials.json
