@@ -5,3 +5,5 @@
 *.key
 client_secret*.json
 credentials.json
+/.indexnow-state.json
+/.indexnow-state.tmp

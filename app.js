@@ -32,103 +32,6 @@ const formatNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 const money = p => formatNum(Math.floor(p / 100)) + ',' + String(p % 100).padStart(2,'0');
 const shortDate = day => day.slice(8,10) + '.' + day.slice(5,7);
 const clean = str => str.toLowerCase().replaceAll('ё','е').replaceAll('à','a').replace(/[^\p{L}\d]/gu,'');
-function visitStats() {
-  const id=$('meta[name="ga-measurement-id"]')?.content;
-  const base='https://ginixstudy.github.io/minsk-prices/';
-  const url=location.origin+location.pathname;
-  if(!/^G-[A-Z0-9]{6,15}$/.test(id) || (url!==base && url!==base+'index.html')) return;
-
-  const key='cenopad-ga-v1', lifetime=30*86400;
-  const settings=$('#analytics-settings'), notice=$('#analytics-choice');
-  const yes=$('#analytics-yes'), no=$('#analytics-no');
-  const params=new URLSearchParams(location.search);
-  // Only known labels enter GA. A shared URL can contain unrelated private parameters.
-  const source=params.get('utm_source')==='tiktok';
-  const qr=params.get('utm_medium')==='qr';
-  const campaign=source?{campaign_source:'tiktok',campaign_medium:qr?'qr':'social',campaign_name:'cenopad'}:{};
-  if(source && qr)campaign.campaign_content='video';
-  else if(source && params.get('utm_content')==='comment')campaign.campaign_content='comment';
-  let referrer='';
-  try { referrer=new URL(document.referrer).origin } catch {}
-  let enabled=false, current, previous, lastShop;
-  function tag(){window.dataLayer.push(arguments)}
-  function report(){
-    if(!enabled || !current)return;
-    const {section,title,shop}=current;
-    if(section!==previous){
-      const page={page_location:base+'#'+section,page_title:'Ценопад · '+title,page_referrer:referrer};
-      tag('set',page);
-      tag('event','page_view',page);
-      previous=section;
-      referrer=page.page_location;
-    }
-    if(shop && shop!==lastShop && Object.hasOwn(shops,shop)){
-      tag('event','select_content',{content_type:'store',content_id:shop});
-    }
-    lastShop=shop;
-  }
-  function enable(){
-    if(enabled)return;
-    enabled=true;
-    window.dataLayer=window.dataLayer||[];
-    tag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
-    tag('consent','update',{analytics_storage:'granted'});
-    // Set defaults before js so even an automatically initialized tag respects this scope.
-    const config={send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,
-      cookie_domain:'none',cookie_path:'/minsk-prices/',cookie_prefix:'cenopad',cookie_expires:lifetime,cookie_update:false,...campaign};
-    tag('set',{...config,page_location:base,page_referrer:referrer});
-    tag('js',new Date());
-    tag('config',id,config);
-    report();
-    const script=document.createElement('script');
-    script.async=true;
-    script.referrerPolicy='no-referrer';
-    script.src='https://www.googletagmanager.com/gtag/js?id='+id;
-    document.head.append(script);
-  }
-  function disable(){
-    if(!enabled)return;
-    enabled=false;
-    window['ga-disable-'+id]=true;
-    try {
-      for(const entry of document.cookie.split(';')){
-        const name=entry.trim().split('=')[0];
-        if(name.startsWith('cenopad_ga'))document.cookie=name+'=; Max-Age=0; Path=/minsk-prices/; Secure';
-      }
-    } catch {}
-    // Discard the tag and automatic engagement listeners, including in other open tabs.
-    location.reload();
-  }
-  function stored(){
-    try {
-      const v=JSON.parse(localStorage.getItem(key));
-      if(v && v.until>Date.now() && typeof v.allow==='boolean')return v.allow;
-    } catch {}
-  }
-  function apply(choice){
-    notice.hidden=choice!==undefined;
-    settings.setAttribute('aria-expanded',String(!notice.hidden));
-    if(choice)enable();else disable();
-  }
-  function choose(allow){
-    try { localStorage.setItem(key,JSON.stringify({allow,until:Date.now()+lifetime*1000})) } catch {}
-    apply(allow);
-  }
-  settings.hidden=false;
-  settings.onclick=()=>{
-    notice.hidden=false;
-    settings.setAttribute('aria-expanded','true');
-    no.textContent=enabled?'Отозвать согласие':'Отклонить';
-    yes.textContent=enabled?'Оставить включённой':'Разрешить';
-    notice.querySelector('summary').focus({preventScroll:true});
-  };
-  yes.onclick=()=>choose(true);
-  no.onclick=()=>choose(false);
-  window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply(stored())});
-  apply(stored());
-  return (section,title,shop)=>{current={section,title,shop};report()};
-}
-const reportVisit=visitStats();
 async function start() {
 const response=await fetch('feed/catalog.json',{cache:'no-cache'});
 if(!response.ok) throw Error('Catalog unavailable');
@@ -318,7 +221,8 @@ async function render(append=false) {
     `<button data-mode="${key}" aria-pressed="${key===mode}">${name}${key===mode || key==='compare'?`<b>${formatNum(counts[key])}</b>`:''}</button>`).join('');
   $('#grid').dataset.revision=n;
   const section=savedOnly?'favorites':words.length?'search':mode;
-  reportVisit?.(section,showContext?$('#context h1').textContent:menu[mode],store.value);
+  window.cenopadVisit?.(section,showContext?$('#context h1').textContent:menu[mode],
+    Object.hasOwn(shops,store.value)?store.value:'');
   if(search.value.trim())extras.interest('search',!!total);
   shown=ids;
   if(offset)$('#grid').insertAdjacentHTML('beforeend',list.map(card).join(''));

@@ -7,7 +7,11 @@
   <title>Ценопад — сравнение цен и скидок в Минске</title>
   <meta name="description" content="Цены в магазинах Минска. Сравните предложения, проверьте историю цен и сохраните любимые товары.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
+  <noscript><style>
+    .top>:not(.brand),.hero .actions,.utilities,.toolbar,#loading,#more,#about{display:none}
+    .hero{min-height:125px}.hero .basket{display:none}.hero-text{width:100%}
+  </style></noscript>
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://ginixstudy.github.io/minsk-prices/">
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
@@ -16,7 +20,8 @@
   <link rel="preload" href="feed/catalog.json" as="fetch" crossorigin>
   <script defer src="shopping.js?v=3"></script>
   <script defer src="tools.js?v=3"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="stats.js?v=1"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <header>
@@ -34,11 +39,10 @@
     </div>
   </header>
   <main class="wrap">
-    <noscript>Для сравнения цен включите JavaScript в браузере.</noscript>
     <section class="hero" id="hero">
       <div class="hero-text">
         <h1>Где сегодня <em>дешевле?</em></h1>
-        <p id="stats"></p>
+        <p id="stats"><a href="products/">Сравнить цены по товарам</a></p>
         <div class="actions">
           <button class="primary" id="summary"><span data-icon="bars"></span>Сводка дня</button>
           <span class="update"><span data-icon="clock"></span><span id="updated"></span></span>
@@ -82,6 +86,7 @@
     <div class="grid" id="grid" aria-busy="true"></div>
     <div class="empty" hidden id="empty"></div>
     <button class="more" id="more" hidden>Показать ещё</button>
+    <!-- daily-price-summary -->
   </main>
   <footer class="wrap">
     <div>Ценопад · Минск · BYN</div>
@@ -97,7 +102,7 @@
       <details>
         <summary>Какие данные получит Google</summary>
         <p>Google получает идентификатор браузера, данные об устройстве, источнике перехода и просмотрах. При подключении Google получает IP-адрес и может определить примерное местоположение. Данные могут обрабатываться за пределами Беларуси, в том числе в США.</p>
-        <p>Мы не передаём текст поиска, штрихкоды, списки покупок и чеки. Рекламные функции выключены. Файлы cookie аналитики действуют до 30 дней. Вы можете отозвать согласие в разделе «Настройки аналитики» внизу страницы. Сайт работает и без аналитики.</p>
+        <p>Мы не передаём текст поиска, введённые или отсканированные штрихкоды, списки покупок и чеки. Адрес открытой страницы товара содержит его публичный код GTIN. Рекламные функции выключены. Файлы cookie аналитики действуют до 30 дней. Отозвать согласие можно в настройках аналитики внизу страницы. Сайт работает и без аналитики.</p>
         <a href="https://policies.google.com/technologies/partner-sites?hl=ru" target="_blank" rel="noopener noreferrer">Как Google использует данные</a>
       </details>
     </div>
