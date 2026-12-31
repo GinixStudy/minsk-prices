@@ -90,7 +90,9 @@ class IndexNowTests(unittest.TestCase):
         self.assertEqual(ix.fingerprint('Минск · 2026-12-30'), ix.fingerprint('Минск · 2026-12-31'))
 
     def test_foreign_or_private_urls_rejected_in_sitemap_and_cache(self):
-        for path in ('../', 'https://example.org/', 'products/12345678/?private', 'feed/'):
+        ix.check_paths(self.paths)
+        ix.check_paths([*self.paths,'products/coca-cola/'])
+        for path in ('../', 'https://example.org/', 'products/12345678/?private', 'feed/', 'products/coca-cola/x/'):
             self.paths.append(path)
             self.sitemap()
             with self.assertRaises(ValueError):

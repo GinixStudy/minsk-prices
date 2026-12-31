@@ -21,7 +21,7 @@ STATE = Path('.indexnow-state.json')
 
 def check_paths(paths):
     if not SECTIONS.issubset(paths) or any(
-        p not in SECTIONS and not re.fullmatch(r'products/(?:[0-9]{8}|[0-9]{12,13})/', p)
+        p not in SECTIONS and not re.fullmatch(r'products/(?:coca-cola|[0-9]{8}|[0-9]{12,13})/', p)
         for p in paths
     ):
         raise ValueError('Invalid sitemap or cache paths')
