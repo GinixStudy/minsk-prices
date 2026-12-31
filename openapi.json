@@ -1,0 +1,109 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cenopad — Minsk grocery prices",
+    "version": "1.0.0",
+    "description": "Read-only daily comparison of selected products in Minsk, Belarus. Prices in BYN exclude delivery. Always check the snapshot date, channel, packaging and offer expiry. Stock is unverified. No account required."
+  },
+  "servers": [{"url": "https://ginixstudy.github.io/minsk-prices/api"}],
+  "externalDocs": {"url": "https://ginixstudy.github.io/minsk-prices/api/"},
+  "security": [],
+  "paths": {
+    "/daily.json": {
+      "get": {
+        "operationId": "listMinskGroceries",
+        "summary": "Find product names, sizes and GTINs for the daily selection",
+        "description": "Match names and sizes locally. Products with similar names can have different packaging. Missing products are outside this sample.",
+        "responses": {
+          "200": {
+            "description": "Daily comparison index",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Daily"}}}
+          }
+        }
+      }
+    },
+    "/products/{gtin}.json": {
+      "get": {
+        "operationId": "getMinskOffers",
+        "summary": "Compare prices from stores for one product in Minsk",
+        "description": "Use a GTIN from the index. Keep leading zeros. Check updated_at and as_of against the index. Use url for the comparison and source_url for the seller. An empty array does not establish lack of stock.",
+        "parameters": [{
+          "name": "gtin", "in": "path", "required": true,
+          "description": "The product id returned by listMinskGroceries",
+          "schema": {"$ref": "#/components/schemas/GTIN"},
+          "example": "4605246005817"
+        }],
+        "responses": {
+          "200": {
+            "description": "Offers for one GTIN, with source links and dates",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Detail"}}}
+          },
+          "404": {"description": "Unknown GTIN or a product outside the published selection"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GTIN": {"type": "string", "pattern": "^([0-9]{8}|[0-9]{12,13})$"},
+      "Snapshot": {
+        "type": "object",
+        "required": ["city", "currency", "snapshot_date", "as_of", "updated_at", "partial", "delivery_included"],
+        "properties": {
+          "city": {"type": "string", "enum": ["Минск"]},
+          "currency": {"type": "string", "enum": ["BYN"]},
+          "snapshot_date": {"type": "string", "format": "date"},
+          "as_of": {"type": "string", "format": "date", "description": "Date used to exclude expired offers, Europe/Minsk."},
+          "updated_at": {"type": "string", "format": "date-time"},
+          "partial": {"type": "boolean", "description": "Some contributing store catalogs were incomplete."},
+          "delivery_included": {"type": "boolean", "enum": [false]}
+        }
+      },
+      "Product": {
+        "type": "object",
+        "required": ["id", "name", "size", "url", "data_url", "packaging_note"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/GTIN"},
+          "name": {"type": "string"},
+          "brand": {"type": ["string", "null"]},
+          "size": {"type": "string"},
+          "url": {"type": "string", "format": "uri"},
+          "data_url": {"type": "string", "format": "uri"},
+          "packaging_note": {"type": ["string", "null"], "description": "Review ambiguous packs before quoting a minimum."}
+        }
+      },
+      "Daily": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Snapshot"},
+          {"type": "object", "required": ["products"], "properties": {
+            "products": {"type": "array", "items": {"$ref": "#/components/schemas/Product"}}
+          }}
+        ]
+      },
+      "Detail": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Snapshot"},
+          {"$ref": "#/components/schemas/Product"},
+          {"type": "object", "required": ["offers"], "properties": {
+            "offers": {"type": "array", "items": {"$ref": "#/components/schemas/Offer"}}
+          }}
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "required": ["store", "price", "per_kg", "channel", "packaging", "observed_at", "valid_until", "source_url", "match"],
+        "properties": {
+          "store": {"type": "string"},
+          "price": {"type": "number", "exclusiveMinimum": 0},
+          "per_kg": {"type": "boolean", "description": "True for a price per kilogram. Otherwise the price is for the listed size."},
+          "channel": {"type": "string", "enum": ["store", "delivery", "online", "unknown"]},
+          "packaging": {"type": ["string", "null"], "description": "Null means the store did not specify a pack type."},
+          "observed_at": {"type": "string", "description": "ISO 8601 observation time or date of a store flyer."},
+          "valid_until": {"type": ["string", "null"], "format": "date", "description": "Inclusive promotion end date, if known."},
+          "source_url": {"type": "string", "format": "uri"},
+          "match": {"type": "string", "enum": ["barcode", "reviewed"]}
+        }
+      }
+    }
+  }
+}
