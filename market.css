@@ -1,0 +1,57 @@
+/* Daily comparison pages. All figures and source links are available before scripts run. */
+.intro h1{max-width:34ch;text-wrap:balance}
+.intro p,.focus p{max-width:78ch}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.metrics div,.bundle,.focus,#lookup,details,.timeline,table{background:white;border:1px solid var(--edge);border-radius:16px}
+.metrics div,details{padding:13px 16px}
+.metrics strong{font-size:1.55rem;letter-spacing:-.04em}
+.metrics div:nth-child(3) strong,.win{color:#08734b}
+.metrics div:nth-child(4) strong{color:#ab4b13}
+.bundle,#lookup,.focus{padding:clamp(14px,3vw,26px)}
+.focus{border-left:5px solid #08734b}.focus a,.bundle button{display:inline-flex;margin-top:12px}
+table{width:100%;border-spacing:0;table-layout:fixed;overflow:hidden;margin-top:14px}
+th,td{text-align:left;padding:13px 14px;vertical-align:top}
+thead,tfoot,.win{background:#eff5ff}
+tbody :is(th,td),tfoot :is(th,td){border-top:1px solid var(--edge)}
+th:first-child{width:36%}td a,td strong,tfoot{font-weight:800}td small{margin-top:4px}.win{background:#e7f8f0}
+table,.timeline,.metrics{font-variant-numeric:tabular-nums}
+details{margin-top:12px}summary{cursor:pointer;color:#184bdd;font-weight:750}
+details ol,details p{margin-top:12px}details ol li{padding:6px 0}
+.timeline{margin-top:14px}
+.timeline li{display:grid;grid-template-columns:minmax(0,1fr) 165px 210px;align-items:center;gap:15px;padding:14px 18px;scroll-margin-top:20px}
+.timeline li+li{border-top:1px solid var(--edge)}
+.timeline li:target{background:#fff4d6;outline:2px solid #c38811;border-radius:10px}
+.timeline small{margin:4px 0}.timeline div:last-child{text-align:right}.timeline div:first-child a{font-weight:750}
+#lookup[hidden],button[hidden]{display:none}
+#lookup form{display:flex;gap:8px;margin-top:14px}
+#lookup input,#lookup select{min-width:0;padding:10px 12px;border:1px solid #acbcdc;border-radius:11px;background:white}
+#lookup input{flex:1}
+#lookup .pick{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--edge)}
+#lookup .pick>div{min-width:0}
+#lookup .pick a{display:inline-block}
+#lookup .pick>button,#lookup .qty{flex-shrink:0}
+#lookup .qty{display:flex;align-items:center;gap:8px}
+#lookup .qty button{width:36px;min-height:36px;padding:5px}
+#list:not(:empty){margin-top:20px;padding:16px;border-radius:14px;background:#f1f6ff}
+#list h3{font-size:1.12rem;margin:0 0 12px}
+#list p{margin-top:9px}#list .chip{background:white}
+#list .winner{font-weight:800;color:#086e4c}
+#list .jump a{font-size:.85rem;padding:6px 9px}
+#lookup progress{width:100%}
+@media(max-width:760px){
+ .metrics{grid-template-columns:1fr 1fr;gap:8px}.metrics div{padding:12px}
+ #lookup form{display:grid;grid-template-columns:minmax(0,1fr) auto}#lookup select{grid-column:1/-1}
+ #lookup input,#lookup select{width:100%}#lookup .primary{padding:10px 14px}
+ .timeline li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:14px;font-size:.91rem}
+ .timeline li div:first-child{grid-column:1/-1}
+ .timeline small{font-size:.8rem}
+ .bundle{padding:14px 10px}.bundle h2,.bundle p{margin-inline:4px}
+ table,tbody,thead,tfoot{display:block}
+ table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ thead tr th:first-child{display:none}table tr th:first-child{grid-column:1/-1;width:auto}
+ table th,table td{text-align:center;padding:10px 3px;font-size:.86rem}
+ tbody tr th,tfoot tr th{background:#f7f9ff;padding:10px 8px}
+ td time{display:block}td small{font-size:.73rem}
+ #lookup .pick{font-size:.91rem}#lookup .pick button{padding:7px 10px}
+ #list{margin-inline:-5px}#list:not(:empty){padding:10px}
+}

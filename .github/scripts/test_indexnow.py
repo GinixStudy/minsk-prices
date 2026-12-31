@@ -92,6 +92,10 @@ class IndexNowTests(unittest.TestCase):
     def test_foreign_or_private_urls_rejected_in_sitemap_and_cache(self):
         ix.check_paths(self.paths)
         ix.check_paths([*self.paths,'products/coca-cola/'])
+        ix.check_paths([*self.paths,'products/baskets/','products/history/','products/history-food-10/'])
+        for invalid in ('products/history-secret-2/','products/history-coffee-0/','products/history/../'):
+            with self.assertRaises(ValueError):
+                ix.check_paths([*self.paths,invalid])
         for path in ('../', 'https://example.org/', 'products/12345678/?private', 'feed/', 'products/coca-cola/x/'):
             self.paths.append(path)
             self.sitemap()

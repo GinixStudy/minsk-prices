@@ -256,6 +256,7 @@ dialog p{margin-top:10px}
 .card{content-visibility:auto;contain-intrinsic-size:auto 350px}
 .utilities,.tool-row,.formrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .utilities{margin-top:21px}
+.utilities a.chip{white-space:nowrap;text-decoration:none}
 .utilities button,.chip{font-size:.86rem;font-weight:750;background:#edf3ff;color:#244780;border-radius:13px;padding:10px 14px;min-height:40px}
 .utilities button:hover,.chip:hover{background:#dbe8ff}
 .utilities #basket,.add-list:hover{background:var(--blue);color:white}

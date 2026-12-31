@@ -2,13 +2,72 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cenopad — Minsk grocery prices",
-    "version": "1.0.0",
-    "description": "Read-only daily comparison of selected products in Minsk, Belarus. Prices in BYN exclude delivery. Always check the snapshot date, channel, packaging and offer expiry. Stock is unverified. No account required."
+    "version": "1.1.0",
+    "description": "Read-only Minsk basket comparisons, observed price history and selected barcode lookups. Prices in BYN exclude delivery. Check updated_at, as_of, channel, packaging and offer expiry. Stock is unverified. No account required."
   },
   "servers": [{"url": "https://ginixstudy.github.io/minsk-prices/api"}],
   "externalDocs": {"url": "https://ginixstudy.github.io/minsk-prices/api/"},
   "security": [],
   "paths": {
+    "/baskets.json": {
+      "get": {
+        "operationId": "compareMinskBaskets",
+        "summary": "Compare full grocery basket totals for Minsk delivery stores",
+        "description": "One package per listed item. A null total means an incomplete cart. Use the shops in split in item order. Delivery fees, order minimums and personal discounts are excluded.",
+        "responses": {"200": {"description": "Example baskets and links to the catalog", "content": {"application/json": {"schema": {
+          "allOf": [{"$ref": "#/components/schemas/Snapshot"}, {"type": "object", "required": ["baskets", "lookup", "stores"], "properties": {
+            "baskets": {"type": "array", "items": {"type": "object", "required": ["name", "items", "totals", "cheapest"], "properties": {
+              "name": {"type": "string"}, "items": {"type": "array", "items": {"type": "object"}},
+              "totals": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+              "cheapest": {"type": "array", "items": {"type": "string"}}
+            }}}
+          }}]
+        }}}}}
+      }
+    },
+    "/history.json": {
+      "get": {
+        "operationId": "listMinskHistory",
+        "summary": "Get daily price movements, examples and an index of the entire observed catalog",
+        "description": "Use lookup for category files or pages for alphabetic ranges. Verify timestamps across responses. Missing observations are not unchanged prices.",
+        "responses": {"200": {"description": "Dated price index", "content": {"application/json": {"schema": {
+          "allOf": [{"$ref": "#/components/schemas/Snapshot"}, {"type": "object", "required": ["summary", "lookup", "pages"], "properties": {
+            "summary": {"type": "object"}, "lookup": {"type": "object", "additionalProperties": {"type": "string", "format": "uri"}},
+            "pages": {"type": "array", "items": {"type": "object", "required": ["first", "last", "data_url"]}}
+          }}]
+        }}}}}
+      }
+    },
+    "/lookup-{category}.json": {
+      "get": {
+        "operationId": "listMinskOffersByCategory",
+        "summary": "Match an offer by name and store, or build a basket locally",
+        "description": "Match only identical non-null group values within one category and channel. Keep unmatched items store-specific. Match the offer id on its page in getMinskHistoryPage. Do not mix snapshots.",
+        "parameters": [{"$ref": "#/components/parameters/Category"}],
+        "responses": {"200": {"description": "Category listings", "content": {"application/json": {"schema": {
+          "allOf": [{"$ref": "#/components/schemas/Snapshot"}, {"type": "object", "required": ["items", "category"], "properties": {
+            "items": {"type": "array", "items": {"type": "object", "required": ["id", "name", "store", "price", "page", "channel", "per_kg", "group"]}}
+          }}]
+        }}}}}
+      }
+    },
+    "/history-{category}-{page}.json": {
+      "get": {
+        "operationId": "getMinskHistoryPage",
+        "summary": "Read daily observed prices and seller source links for a catalog page",
+        "description": "Use the category and page number from listMinskHistory or a lookup item. history.prices maps dates to BYN. Leaflets have zero measured days. Never infer a 30-day low from fewer than 30 dated observations. Check per_kg and valid_until.",
+        "parameters": [{"$ref": "#/components/parameters/Category"}, {"name": "page", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}}],
+        "responses": {"200": {"description": "Observations for a single page", "content": {"application/json": {"schema": {
+          "allOf": [{"$ref": "#/components/schemas/Snapshot"}, {"type": "object", "required": ["offers", "category"], "properties": {
+            "offers": {"type": "array", "items": {"type": "object", "required": ["id", "name", "store", "source_url", "price", "history"], "properties": {
+              "history": {"type": "object", "required": ["days", "prices", "previous_price", "change"], "properties": {
+                "prices": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}}
+              }}
+            }}}
+          }}]
+        }}}}, "404": {"description": "No page for this category and snapshot"}}
+      }
+    },
     "/daily.json": {
       "get": {
         "operationId": "listMinskGroceries",
@@ -44,6 +103,9 @@
     }
   },
   "components": {
+    "parameters": {
+      "Category": {"name": "category", "in": "path", "required": true, "schema": {"type": "string", "enum": ["food", "coffee", "kids", "pets", "home", "tech"]}}
+    },
     "schemas": {
       "GTIN": {"type": "string", "pattern": "^([0-9]{8}|[0-9]{12,13})$"},
       "Snapshot": {

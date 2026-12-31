@@ -6,6 +6,10 @@
 
 [Описание данных и JSON](https://ginixstudy.github.io/minsk-prices/api/) · [OpenAPI 3.1](https://ginixstudy.github.io/minsk-prices/openapi.json)
 
+[Сравнить корзину](https://ginixstudy.github.io/minsk-prices/products/baskets/) · [История цен по всему каталогу](https://ginixstudy.github.io/minsk-prices/products/history/)
+
+Для сравнения корзин используйте [baskets.json](https://ginixstudy.github.io/minsk-prices/api/baskets.json). Только полные наборы участвуют в выборе магазина. [history.json](https://ginixstudy.github.io/minsk-prices/api/history.json) содержит ссылки на категории и страницы с датированными ценами. Дни без наблюдений и цены из листовок в динамику не включены.
+
 ## Примеры по штрихкоду · Product lookups
 
 | Товар в Минске · Product | GTIN | Цены и источники · Offers |
