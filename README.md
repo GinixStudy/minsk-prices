@@ -8,6 +8,12 @@
 
 [Сравнить корзину](https://ginixstudy.github.io/minsk-prices/products/baskets/) · [История цен по всему каталогу](https://ginixstudy.github.io/minsk-prices/products/history/)
 
+### Данные для публикаций
+
+[Ежедневное сравнение](https://ginixstudy.github.io/minsk-prices/products/price-check/) показывает, у какой из трёх сетей чаще встречалась минимальная цена на одинаковые упаковки. Ничьи посчитаны отдельно. Второй расчёт охватывает все категории и показывает, как менялись за сутки цены с акционной отметкой.
+
+В [JSON](https://ginixstudy.github.io/minsk-prices/api/price-check.json) поле `source` ведёт к выгрузке за дату наблюдения. [CSV](https://ginixstudy.github.io/minsk-prices/api/price-check.csv) содержит суммы в копейках. Сохраните выгрузку и укажите дату, размер выборки и канал продаж при цитировании.
+
 Для сравнения корзин используйте [baskets.json](https://ginixstudy.github.io/minsk-prices/api/baskets.json). Только полные наборы участвуют в выборе магазина. [history.json](https://ginixstudy.github.io/minsk-prices/api/history.json) содержит ссылки на категории и страницы с датированными ценами. Дни без наблюдений и цены из листовок в динамику не включены.
 
 ## Примеры по штрихкоду · Product lookups

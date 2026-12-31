@@ -2,13 +2,31 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cenopad — Minsk grocery prices",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Read-only Minsk basket comparisons, observed price history and selected barcode lookups. Prices in BYN exclude delivery. Check updated_at, as_of, channel, packaging and offer expiry. Stock is unverified. No account required."
   },
   "servers": [{"url": "https://ginixstudy.github.io/minsk-prices/api"}],
   "externalDocs": {"url": "https://ginixstudy.github.io/minsk-prices/api/"},
   "security": [],
   "paths": {
+    "/price-check.json": {
+      "get": {
+        "operationId": "compareMinskPriceSample",
+        "summary": "Compare matched packages in three Minsk delivery catalogs and check advertised discounts",
+        "description": "Use comparison for a same-GTIN food and drink sample only. Unique minima exclude ties. Changes is a separate catalog-wide count by offer, including electronics. Marked offers have a crossed-out price, paired offers also have a prior-day observation. Lower is the subset that fell since then. The two comparisons have different denominators. Cite snapshot_date, sample size, url and the dated source. CSV amounts are in kopecks.",
+        "responses": {"200": {"description": "Dated results with retailer sources and downloadable audit data", "content": {"application/json": {"schema": {
+          "allOf": [{"$ref": "#/components/schemas/Snapshot"}, {"type": "object", "required": ["url","source","comparison","changes","items","archive_dates","audit_csv"], "properties": {
+            "url": {"type":"string","format":"uri"}, "source": {"type":"string","format":"uri"},
+            "comparison": {"type":"object","required":["n","unique_lowest","ties","median_gap"],"properties":{
+              "n":{"type":"integer","minimum":0},"unique_lowest":{"type":"object","additionalProperties":{"type":"integer","minimum":0}},
+              "ties":{"type":"integer","minimum":0},"median_gap":{"type":["number","null"]}}},
+            "items": {"type":"array","items":{"type":"object","required":["name","gtin","offers","gap","cheapest"]}},
+            "changes": {"type":"object","required":["total","categories"]},
+            "audit_csv": {"type":"string","format":"uri"}, "archive_dates":{"type":"array","items":{"type":"string","format":"date"}}
+          }}]
+        }}}}}
+      }
+    },
     "/baskets.json": {
       "get": {
         "operationId": "compareMinskBaskets",
