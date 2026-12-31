@@ -93,6 +93,9 @@ class IndexNowTests(unittest.TestCase):
         ix.check_paths(self.paths)
         ix.check_paths([*self.paths,'products/coca-cola/'])
         ix.check_paths([*self.paths,'products/baskets/','products/history/','products/history-food-10/','products/price-check/'])
+        ix.check_paths([*self.paths,'products/stability-7/','products/deals-30/','products/basket-90/'])
+        with self.assertRaises(ValueError):
+            ix.check_paths([*self.paths,'products/basket-91/'])
         for invalid in ('products/history-secret-2/','products/history-coffee-0/','products/history/../'):
             with self.assertRaises(ValueError):
                 ix.check_paths([*self.paths,invalid])

@@ -50,6 +50,10 @@ jobs:
         run: |
           python -m pip install --quiet --disable-pip-version-check -r core/requirements.txt
           python -B core/publisher.py front site >"$RUNNER_TEMP/generation.log" 2>&1
+          echo '### Minsk rolling reports' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^PERIOD (7|30|90) days \| [0-9]+/[0-9]+ \| (ready|waiting for days|waiting for comparable items)$' "$RUNNER_TEMP/generation.log" | tee "$RUNNER_TEMP/periods.txt"
+          test "$(wc -l < "$RUNNER_TEMP/periods.txt")" -eq 3
+          sed 's/^/- /' "$RUNNER_TEMP/periods.txt" >> "$GITHUB_STEP_SUMMARY"
           test -s site/feed/catalog.json
           python -c "import json; m=json.load(open('site/feed/catalog.json')); print(m['updated'], m['totals'], m['days'])"
       - name: Check discovery settings and prepare the public URL list
